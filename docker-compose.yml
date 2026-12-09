@@ -5,8 +5,10 @@ services:
     image: qdrant/qdrant:latest
     container_name: rag-qdrant
     ports:
-      - "6333:6333"  # HTTP API
-      - "6334:6334"  # gRPC API
+      # This machine only, always: Qdrant has no authentication, and host
+      # tools (indexing, tests) reach it on localhost.
+      - "127.0.0.1:6333:6333"  # HTTP API
+      - "127.0.0.1:6334:6334"  # gRPC API
     volumes:
       - qdrant_storage:/qdrant/storage
     environment:
@@ -27,7 +29,10 @@ services:
       dockerfile: Dockerfile.api
     container_name: rag-api
     ports:
-      - "8000:8000"  # FastAPI
+      # Published on this machine only unless BIND_ADDRESS says otherwise.
+      # A bare "8000:8000" listens on every interface, and Docker publishes
+      # ports past host firewalls such as ufw.
+      - "${BIND_ADDRESS:-127.0.0.1}:8000:8000"  # FastAPI
     volumes:
       - .:/app
       # Mount model cache from host (read-write) - adjust paths if needed
@@ -63,7 +68,7 @@ services:
       dockerfile: Dockerfile.streamlit
     container_name: rag-streamlit
     ports:
-      - "8501:8501"  # Streamlit
+      - "${BIND_ADDRESS:-127.0.0.1}:8501:8501"  # Streamlit
     volumes:
       - .:/app
     environment:

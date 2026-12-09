@@ -159,6 +159,14 @@ Two pipelines:
     - FastAPI API: http://localhost:8000
     - API docs: http://localhost:8000/docs
 
+    Every port is published on `127.0.0.1` only, so nothing is reachable
+    from the network. To reach the UI and the API from another machine,
+    set `BIND_ADDRESS` to the one address they should listen on, for
+    example a VPN address: `BIND_ADDRESS=100.64.0.10 docker-compose up -d`
+    (or put it in `.env`). Do not use `0.0.0.0` on a shared network: neither
+    service has a login, and Docker publishes ports past host firewalls
+    such as `ufw`. Qdrant stays on `127.0.0.1` either way.
+
     **Option B: Qdrant only** (run FastAPI/Streamlit locally — see [Usage](#usage))
     ```bash
     docker-compose up -d qdrant
