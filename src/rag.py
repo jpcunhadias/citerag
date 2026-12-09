@@ -15,6 +15,10 @@ logger = logging.getLogger(__name__)
 # Matches citation markers like [1], [12] and grouped ones like [1, 3].
 _CITATION_PATTERN = re.compile(r"\[(\d+(?:\s*,\s*\d+)*)\]")
 
+# Fenced code blocks (closed, or left open at the end of the answer) and inline code spans.
+# Brackets inside them are code, such as `df.iloc[0]` or `[25, 30, 35]`, not citation markers.
+_CODE_PATTERN = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`", re.DOTALL)
+
 
 def enforce_citations(answer: str, num_labels: int) -> str:
     """
@@ -23,6 +27,10 @@ def enforce_citations(answer: str, num_labels: int) -> str:
     An answer passes if it is the refusal message, or if it cites at least one
     label and every label it cites exists in the context (1..num_labels).
     Anything else is replaced with the refusal message.
+
+    Citation markers are read from the prose only. Text inside code blocks and
+    inline code spans is skipped, so a citation written only inside code does
+    not count.
 
     Args:
         answer: Full LLM answer text.
@@ -34,7 +42,8 @@ def enforce_citations(answer: str, num_labels: int) -> str:
     if answer.strip() == RAG_REFUSAL_MESSAGE:
         return answer
 
-    labels = [int(n) for group in _CITATION_PATTERN.findall(answer) for n in group.split(",")]
+    prose = _CODE_PATTERN.sub(" ", answer)
+    labels = [int(n) for group in _CITATION_PATTERN.findall(prose) for n in group.split(",")]
     if not labels:
         logger.warning(
             "Answer does not contain citations but is not a refusal. Replacing with refusal string."

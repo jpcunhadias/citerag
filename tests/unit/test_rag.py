@@ -599,6 +599,28 @@ class TestEnforceCitations:
     def test_refusal_message_passes_unchanged(self):
         assert enforce_citations(RAG_REFUSAL_MESSAGE, num_labels=2) == RAG_REFUSAL_MESSAGE
 
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "According to [1]:\n```python\ndata = {'age': [25, 30, 35]}\n```",
+            "Use `df.iloc[0, 0]` for the first cell [1].",
+            "See [2]:\n```python\ndf.iloc[0]",  # fence left open at the end
+        ],
+    )
+    def test_brackets_inside_code_are_not_citations(self, answer):
+        assert enforce_citations(answer, num_labels=2) == answer
+
+    @pytest.mark.parametrize(
+        "answer",
+        ["Only cited in code: `see [1]`.", "```python\nx = [1]\n```"],
+    )
+    def test_citation_only_inside_code_is_refused(self, answer):
+        assert enforce_citations(answer, num_labels=2) == RAG_REFUSAL_MESSAGE
+
+    def test_bad_label_outside_code_is_still_refused(self):
+        answer = "Use `df.iloc[0]` [1]. Also [7]."
+        assert enforce_citations(answer, num_labels=2) == RAG_REFUSAL_MESSAGE
+
 
 class TestCitationCheckOnBothPaths:
     """ask() and ask_stream() must reach the same verdict on the same LLM output."""
